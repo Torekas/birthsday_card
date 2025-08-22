@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <title>Koperta – wyjazd urodzinowy Alicante</title>
+  <style>
+    body {
+      background: #ece8e0;
+      height: 100vh;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Segoe UI', sans-serif;
+      overflow: hidden;
+    }
+    .container {
+      width: 400px;
+      height: 350px;
+      position: relative;
+    }
+
+    /* centrowanie całego tekstu wewnątrz strony */
+    .page-content .center-all {
+      text-align: center;
+    }
+
+    /* (opcjonalnie) również wyśrodkuj pionowo */
+    .page-content .center-all.vcenter {
+      min-height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+    }
+
+    /* korpus koperty */
+    .envelope-body {
+      position: absolute;
+      width: 100%;
+      height: 170px;
+      top: 110px;
+      left: 0;
+      background: #f4e1ad;
+      border-radius: 0 0 32px 32px;
+      box-shadow: 0 6px 18px #ccb97c66;
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+      z-index: 2;
+    }
+
+    /* trójkątna „pusta kieszonka” – widoczna tylko w stanie .container.empty */
+    .envelope-pocket {
+      position: absolute;
+      width: 92%;
+      left: 4%;
+      top: 110px;
+      height: 145px;
+      z-index: 5;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity .35s ease;
+    }
+    .envelope-pocket svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .container.empty .envelope-pocket { opacity: 1; }
+
+    .envelope-flap {
+      position: absolute;
+      width: 100%;
+      height: 145px;
+      left: 0;
+      top: 110px;
+      background: #e6cf95;
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      transform-origin: top center;
+      box-shadow: 0 18px 48px 2px #bba25761, 0 2px 10px #ccb97c80;
+      z-index: 100; /* nad wszystkim na starcie */
+      cursor: pointer;
+      filter: brightness(1.02);
+      transition: box-shadow 0.24s, filter 0.22s, transform 0.6s;
+      opacity: 1;
+      will-change: transform, box-shadow, filter, opacity;
+      pointer-events: auto;
+    }
+    .envelope-flap.open { box-shadow: 0 3px 8px #d9ca8c4a; filter: brightness(1.09) blur(0.6px); cursor: default; transform: rotateX(120deg); }
+    .envelope-flap.behind { z-index: 1 !important; pointer-events: none; }
+
+    .envelope-seal {
+      position: absolute;
+      left: 50%;
+      top: 95px;
+      transform: translate(-50%, -50%) scale(1);
+      z-index: 130;
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      box-shadow: 0 1.5px 6px #a77b3c55, 0 0 0 6px #fffbe6cc;
+      background: radial-gradient(ellipse at 55% 35%, #c04827 68%, #7b2b12 100%);
+      border: 3px solid #c99154;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.25rem;
+      color: #fffbe9cc;
+      pointer-events: auto;
+      opacity: 1;
+      transition: transform 0.62s cubic-bezier(.82,.1,.11,.97), opacity 0.33s cubic-bezier(.75,.05,.53,1.13);
+      will-change: transform, opacity;
+      user-select: none;
+      overflow: hidden;
+    }
+    .envelope-seal.torn { transform: translate(-50%,-50%) scale(0.35) rotate(-22deg); opacity: 0; transition: transform 0.44s cubic-bezier(.7,.11,.41,1.2), opacity 0.31s cubic-bezier(.9,.01,.82,1.2); filter: blur(1.1px) brightness(0.91) contrast(1.2); }
+
+    .stack {
+      position: absolute;
+      width: 92%;
+      left: 4%;
+      top: 110px;
+      height: 145px;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .stack-card {
+      position: absolute;
+      width: 100%;
+      height: 145px;
+      left: 0;
+      background: #fdf8e6;
+      border-radius: 10px;
+      box-shadow: 0 1.5px 6px #bfae7c23;
+      opacity: 0.7;
+      will-change: clip-path;
+      transition: box-shadow 0.3s, opacity 0.3s;
+    }
+
+    /* kartki z oprawą i wzorkami */
+    .letter, .letter-next {
+      position: absolute;
+      width: 90%;
+      height: 110px;
+      top: 110px;
+      background:
+        radial-gradient(120% 120% at -10% -30%, #fff7d7 0%, #fffbe8 40%, #fffbe6 60%, #fff8df 100%);
+      border: 1px solid #eadfb6;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px #b0a3683d;
+      z-index: 15;
+      opacity: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      font-size: 1rem;
+      line-height: 1.46;
+      color: #333;
+      clip-path: polygon(50% 0, 50% 0, 50% 0, 50% 0);
+      background-clip: padding-box;
+      user-select: none;
+      will-change: clip-path, opacity, top;
+      transition: opacity 0.3s, clip-path 0.56s cubic-bezier(.72,.16,.31,1.06), top 0.44s cubic-bezier(.7,.2,.3,1);
+      padding: 12px 14px;
+      overflow: hidden; /* scroll tylko w zoom */
+    }
+    .letter.visible, .letter-next.visible { opacity: 1; pointer-events: auto; }
+    .letter.rect, .letter-next.rect { clip-path: polygon(0 0,100% 0,100% 100%,0 100%); top: 10px; transition: top 0.5s cubic-bezier(.7,.2,.3,1), clip-path 0.48s cubic-bezier(.65,.11,.21,.96), opacity 0.44s, transform 0.7s cubic-bezier(.7,.2,.3,1); }
+    .letter.zoom, .letter-next.zoom {
+      transition: transform 0.68s cubic-bezier(.73,.13,.24,1.1), box-shadow 0.5s, clip-path 0.5s cubic-bezier(.65,.11,.21,.96), left 0.68s, top 0.68s;
+      left: 50%;
+      top: 50%;
+      z-index: 80;
+      transform: translate(-50%,-50%) scale(2.05);
+      box-shadow: 0 14px 65px 18px #ffe8abbb, 0 2px 14px #87764332;
+      clip-path: polygon(0 0,100% 0,100% 100%,0 100%) !important;
+      overflow-y: auto;
+      height: 36vh;
+      max-height: 66vh;
+      padding: 18px 20px;
+      font-size: 0.95rem;
+      line-height: 1.52;
+    }
+
+    /* oprawa treści strony */
+    .page-chrome { position: relative; display: flex; flex-direction: column; min-height: 100%; }
+    .page-bg { position: absolute; inset: 0; border-radius: 12px; opacity: .16; pointer-events: none; mix-blend-mode: multiply; }
+
+    /* wzorki */
+    .f1{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><g fill='%23c48b3a' fill-opacity='.18'><circle cx='12' cy='6' r='3'/><circle cx='12' cy='18' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='12' r='3'/><circle cx='12' cy='12' r='2.2' fill='%23b07a30' fill-opacity='.22'/></g></svg>");background-size:18px 18px;background-repeat:repeat;}
+    .f2{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><g fill='%23c48b3a' fill-opacity='.17'><circle cx='16.5' cy='7.5' r='2.6'/><circle cx='7.5' cy='16.5' r='2.6'/><circle cx='7.5' cy='7.5' r='2.6'/><circle cx='16.5' cy='16.5' r='2.6'/><circle cx='12' cy='12' r='1.9' fill='%23b07a30' fill-opacity='.24'/></g></svg>");background-size:20px 20px;background-repeat:repeat;}
+    .f3{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><g fill='%23c48b3a' fill-opacity='.14'><circle cx='12' cy='5.5' r='2.3'/><circle cx='16.24' cy='7.76' r='2.3'/><circle cx='18.5' cy='12' r='2.3'/><circle cx='16.24' cy='16.24' r='2.3'/><circle cx='12' cy='18.5' r='2.3'/><circle cx='7.76' cy='16.24' r='2.3'/><circle cx='5.5' cy='12' r='2.3'/><circle cx='7.76' cy='7.76' r='2.3'/><circle cx='12' cy='12' r='1.8' fill='%23b07a30' fill-opacity='.22'/></g></svg>");background-size:22px 22px;background-repeat:repeat;}
+    .f4{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><g fill='%23c48b3a' fill-opacity='.16'><ellipse cx='12' cy='7' rx='1.6' ry='3.2' transform='rotate(45 12 7)'/><ellipse cx='12' cy='7' rx='1.6' ry='3.2' transform='rotate(-45 12 7)'/><ellipse cx='12' cy='17' rx='1.6' ry='3.2' transform='rotate(45 12 17)'/><ellipse cx='12' cy='17' rx='1.6' ry='3.2' transform='rotate(-45 12 17)'/><circle cx='12' cy='12' r='1.7' fill='%23b07a30' fill-opacity='.22'/></g></svg>");background-size:24px 24px;background-repeat:repeat;}
+    .f5{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><g stroke='%23c48b3a' stroke-opacity='.22' stroke-width='1.2' fill='none'><path d='M3 21 L9 15'/><circle cx='9' cy='15' r='1.6' fill='%23c48b3a' fill-opacity='.18'/><path d='M12 12 L18 6'/><circle cx='18' cy='6' r='1.6' fill='%23c48b3a' fill-opacity='.18'/></g></svg>");background-size:22px 22px;background-repeat:repeat;}
+    .f6{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><g fill='%23c48b3a' fill-opacity='.14'><circle cx='6' cy='6' r='2.2'/><circle cx='6' cy='18' r='2.2'/><circle cx='18' cy='6' r='2.2'/><circle cx='18' cy='18' r='2.2'/><circle cx='12' cy='12' r='1.8' fill='%23b07a30' fill-opacity='.22'/></g></svg>");background-size:18px 18px;background-repeat:repeat;}
+
+    .page-header {
+      display: flex; align-items: center; gap: 10px;
+      padding-bottom: 6px; margin-bottom: 8px;
+      border-bottom: 1px dashed #e3d29c;
+      position: relative;
+    }
+    .header-badge {
+      font-size: .78rem; font-weight: 700; color: #5a4b2e;
+      background: #fff4c9; border: 1px solid #e2cf93; border-radius: 999px;
+      padding: 2px 8px; box-shadow: 0 1px 3px #bba25733;
+      letter-spacing: .3px;
+    }
+    .header-title {
+      font-weight: 700; color: #5a3d15; letter-spacing: .2px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .page-content { flex: 1; position: relative; }
+    .page-content b, .page-content h2 { color: #5a3d15; }
+    .page-content.center-head > b:first-child { display: block; text-align: center; }
+    .page-content ul { margin: 8px 0 6px; padding-left: 18px; }
+    .page-content ul li { list-style: none; position: relative; padding-left: 12px; margin: 4px 0; }
+    .page-content ul li::before { content: "•"; position: absolute; left: 0; top: 0; color: #c48b3a; font-weight: 700; }
+    .page-content ol { margin: 8px 0 6px; }
+    .page-content a { color: #8a5c14; text-underline-offset: 2px; }
+    .page-footer { margin-top: 8px; }
+    .progress { width: 100%; height: 6px; background: #f3e6ba; border-radius: 999px; overflow: hidden; box-shadow: inset 0 1px 2px #bba2572c; }
+    .progress .bar { height: 100%; background: linear-gradient(90deg, #f0cd69, #e7b64a); }
+
+    .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.22); pointer-events: none; opacity: 0; transition: opacity 0.6s cubic-bezier(.82,0,.13,1.06); z-index: 70; }
+    .overlay.active { opacity: 1; pointer-events: auto; }
+
+    .reset-btn { position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%); background: #ebd3a0; border: none; border-radius: 8px; padding: 8px 24px; font-size: 1rem; box-shadow: 0 2px 12px #bba2571a; color: #6d5d32; cursor: pointer; opacity: 0.85; transition: background 0.22s; z-index: 1; display: none; }
+    .reset-btn.visible { display: block; }
+    #mapBtn { position: absolute; top: 270px; left: 50%; transform: translateX(-50%); padding: 8px 16px; font-size: 1rem; border: none; border-radius: 5px; cursor: pointer; display: none; z-index: 5; }
+
+    /* TOC */
+    .toc-btn {
+      background: #fff7d6;
+      border: 1px solid #d9c48c;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.95rem;
+      color: #5a4b2e;
+      cursor: pointer;
+      box-shadow: 0 2px 10px #bba25733;
+      display: none; /* ukryty do czasu odblokowania */
+    }
+    .toc-btn.visible { display: inline-block; }
+
+    #tocOverlay { position: fixed; inset: 0; background: rgba(0,0,0,0.35); opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 95; }
+    #tocOverlay.active { opacity: 1; pointer-events: auto; }
+    .toc-panel {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.96);
+      width: min(90vw, 420px);
+      max-height: 70vh;
+      background: #fffbe6;
+      border: 1px solid #e0d2a1;
+      border-radius: 12px;
+      box-shadow: 0 8px 30px #a4894338;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .25s, transform .25s;
+      display: flex;
+      flex-direction: column;
+    }
+    .toc-panel.active { opacity: 1; pointer-events: auto; transform: translate(-50%, -50%) scale(1); }
+    .toc-header { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1px solid #eadfb6; color: #5a4b2e; font-weight: 600; }
+    .toc-close { background: transparent; border: none; font-size: 1.4rem; line-height: 1; cursor: pointer; color: #806b3a; }
+    #tocList { list-style: none; padding: 8px 14px 14px; margin: 0; overflow: auto; }
+    #tocList li { margin: 6px 0; }
+    #tocList a { text-decoration: none; color: #4b3d20; background: #fff7d6; border: 1px solid #e7daac; padding: 6px 8px; border-radius: 8px; display: block; }
+    #tocList a:hover { background: #f7e8b3; }
+
+    /* kompaktowy pasek górny */
+    .top-ui {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 10px;
+      background: rgba(255,247,214,0.92);
+      border: 1px solid #d9c48c;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px #bba25726;
+      z-index: 60;
+      white-space: nowrap;
+      max-width: calc(100% - 16px);
+    }
+    .top-ui .page-indicator {
+      position: static;
+      font-size: 0.85rem;
+      color: #6d5d32;
+      background: #fff7d6;
+      border: 1px solid #d9c48c;
+      border-radius: 8px;
+      padding: 3px 8px;
+    }
+    .top-ui .instruction {
+      position: static;
+      background: transparent;
+      padding: 0 6px;
+      box-shadow: none;
+      color: #5a4b2e;
+      font-size: 0.9rem;
+      line-height: 1.2;
+      pointer-events: none;
+      opacity: 0.85;
+    }
+    .top-ui .instruction.visible { opacity: 1; }
+
+    /* strzałki w trybie zoom */
+    .zoom-arrow {
+      position: fixed;
+      bottom: 20px;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 1px solid #d9c48c;
+      background: #fff7d6;
+      box-shadow: 0 2px 10px #bba25733;
+      color: #5a4b2e;
+      font-size: 24px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      cursor: pointer;
+      user-select: none;
+      pointer-events: auto;
+    }
+    .zoom-arrow.left { left: 20px; }
+    .zoom-arrow.right { right: 20px; }
+    .container.zoom-mode .zoom-arrow { display: flex; }
+
+    /* przycisk wyjścia z zoomu */
+    .zoom-exit {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid #d9c48c;
+      background: #fff7d6;
+      box-shadow: 0 2px 10px #bba25733;
+      color: #5a4b2e;
+      font-size: 22px;
+      line-height: 1;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 210;
+      cursor: pointer;
+      user-select: none;
+      pointer-events: auto;
+    }
+    .container.zoom-mode .zoom-exit { display: flex; }
+
+    /* stary wskaźnik strony – nieużywany */
+    .page-indicator { display: none; }
+
+    /* ====== STRONY GRAFICZNE (NOWE) ====== */
+    .celebration {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 6px 4px;
+    }
+    .celebration .grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr auto 1.4fr;
+      row-gap: 6px;
+      column-gap: 6px;
+      align-items: end;
+      justify-items: center;
+    }
+    .celebration .eq {
+      font-weight: 800;
+      letter-spacing: .5px;
+      color: #5a3d15;
+      font-size: 1.8rem;
+      line-height: 1;
+    }
+    .celebration .eq.big { font-size: 1.9rem; }
+    .celebration .lab {
+      font-size: .82rem;
+      color: #7a5a2a;
+      margin-top: 2px;
+    }
+
+    .big-center {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-weight: 800;
+      color: #5a3d15;
+      font-size: 1.6rem;
+      letter-spacing: .3px;
+    }
+
+    @media (max-width: 500px) {
+      .container { width: 96vw; }
+      .letter, .letter-next, .stack, .stack-card { width: 88vw; left: 6vw; }
+      .top-ui { gap: 8px; padding: 6px 8px; font-size: 0.9rem; }
+      .top-ui .page-indicator { font-size: 0.82rem; }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+</head>
+<body>
+  <div class="overlay" id="overlay"></div>
+
+  <div class="container" id="container">
+    <!-- pasek: spis treści + podpowiedź + licznik -->
+    <div class="top-ui" id="topUi">
+      <button class="toc-btn" id="tocBtn" title="Spis treści (T)">spis treści</button>
+      <div class="instruction" id="instruction">kliknij kopertę, by otworzyć</div>
+      <div class="page-indicator" id="pageIndicator">strona 1 / 16</div>
+    </div>
+
+    <div class="envelope-body"></div>
+
+    <!-- trójkątna „pusta kieszonka” (po ostatniej stronie) -->
+    <div class="envelope-pocket" id="pocket">
+      <svg viewBox="0 0 100 70" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="pocketFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#d9c48c" stop-opacity="0.22"/>
+            <stop offset="100%" stop-color="#d9c48c" stop-opacity="0.02"/>
+          </linearGradient>
+        </defs>
+        <polygon points="0,0 100,0 50,70"
+                 fill="url(#pocketFill)"
+                 stroke="#cdb57b"
+                 stroke-opacity="0.7"
+                 stroke-width="1"/>
+      </svg>
+    </div>
+
+    <div class="envelope-flap" id="flap" title="Kliknij, aby otworzyć">
+      <div class="envelope-seal" id="seal" title="Pieczęć">
+        <svg viewBox="0 0 70 70">
+          <circle cx="35" cy="35" r="28" fill="#c04827" stroke="#fffbe6" stroke-width="3"/>
+          <text x="50%" y="55%" text-anchor="middle" fill="#fffbe9" font-size="25" font-family="serif" dy=".3em">🎂</text>
+        </svg>
+      </div>
+    </div>
+
+    <div class="stack" id="stack"></div>
+    <div class="letter" id="letter"></div>
+    <div class="letter-next" id="letterNext"></div>
+
+    <!-- strzałki w trybie zoom -->
+    <button class="zoom-arrow left" id="zoomPrev" aria-label="poprzednia (zoom)" type="button">‹</button>
+    <button class="zoom-arrow right" id="zoomNext" aria-label="następna (zoom)" type="button">›</button>
+
+    <!-- wyjście z zoomu -->
+    <button class="zoom-exit" id="zoomExit" aria-label="zamknij powiększenie" type="button">×</button>
+
+    <button class="reset-btn" id="resetBtn" type="button">Zacznij od nowa</button>
+    <button id="mapBtn" type="button">Otwórz mapę</button>
+  </div>
+
+  <!-- TOC overlay & panel -->
+  <div id="tocOverlay"></div>
+  <div class="toc-panel" id="tocPanel">
+    <div class="toc-header">spis treści <button class="toc-close" id="tocClose" aria-label="zamknij" type="button">×</button></div>
+    <ol id="tocList"></ol>
+  </div>
+
+  <script>
+    // --- pamięć odblokowania TOC ---
+    const TOC_KEY = 'tocUnlocked_v1';
+    // strony listu (każdy element = jedna kartka)
+    const pages = [
+      // 1. Życzenia
+      `
+      <div class="center-all">
+        <b>Drodzy Jubilaci,</b><br><br>
+        Pięćdziesiątka? Spokojnie – to nie koniec młodości, tylko awans do elitarnego klubu „Doświadczonych, ale wciąż szalonych”.<br>
+        Życzymy Wam zdrowia, radości i tylu powodów do śmiechu, żeby nikt nie nadążył liczyć!<br>
+        Bądźcie szczęśliwi, spełnieni i wciąż tak samo fajni jak dziś!<br><br>
+        <b>Sto lat!</b><br>
+        Basia, Agnieszka, Wiktoria i Janek
+      </div>
+      `,
+
+
+      // 2. Wstęp
+      `
+      <b>Prezent urodzinowy</b>
+      Z okazji obchodzonej 50-tki przez Wiolę i zeszłorocznej 50-tki Laurent’a przesyłamy wam prezent.
+      Wysyłamy Was na mały odpoczynek z propozycją zwiedzania. W cenie jest nocleg i lot. Reszta niestety po Waszej stronie
+      choć zapewnione są propozycje spędzenia czasu podczas odpoczynku i dostarczone są na kolejnych kartkach listu.<br><br>
+      Pewnie zastanawiacie się gdzie lecicie, więc powoli zdradzimy Wam tą tajemnicę…
+      `,
+
+      // 3. Wskazówki 1–7
+      `
+      <b>Wskazówki</b>
+      <ol>
+        <li><b>Pomidor</b> - Pewne miasteczko znajdujące się w pobliżu celu Waszej podróży słynie ze święta La Tomatina, której główny punkt stanowi bitwa na pomidory.</li>
+        <li><b>Duża wanna</b> - Będziecie mogli pływać to Morze Śródziemne.</li>
+        <li><b>Nie musicie brać kostiumów/kąpielówek</b> - W państwie, do którego lecicie nie ma prawa zabraniającego publicznej nagości, choć my zalecamy jednak zabrać.</li>
+        <li><b>Tu gdzie jedziecie lubią grzyby</b> - W mieście jest Ulica Grzybów, na której znajdziecie kolorowe rzeźby grzybów. Ulica ta wcześniej była znana z problemów z prostytucją, ale została odmieniona dzięki inicjatywie wybudowania rzeźb i stała się miejscem atrakcyjnym dla rodzin i turystów.</li>
+        <li><b>Ma tyle samo liter co Polska</b> - Ale warto wspomnieć, że tylko w języku kraju do którego lecicie.</li>
+        <li><b>Lubią kawę</b> – W tym kraju popularnym zwyczajem jest picie kawy po skończonym posiłku.</li>
+        <li><b>Myć zęby, ale lepiej się nie wieszać</b> – Nazwa pasty do zębów Colgate w potocznej mowie brzmi jak słowo „powiesić się”.</li>
+        <li><b>Lubią tęczę</b> – Ten kraj jest tolerancyjny wobec osób LGBTQ+ kojarzonych z tęczową flagą.</li>
+        <li><b>Basia to miejsce szczególnie poleca</b> – wyjaśnienie na następnej kartce…</li>
+        <li><b>Prawo jazdy na renifera może się przydać, o ile zadziała na mniejsze zwierzęta</b> – Tym mniejszym zwierzęciem jest królik (zgodnie z sugestią wuja) - Nazwa państwa prawdopodobnie wywodzi się z języka fenickiego i oznacza „Krainę Królików”.</li>
+        <li><b>Tramwaj przy wodzie</b> – W tym mieście jest tramwaj jadący wzdłuż wybrzeża. Mimo, że trasa nie jest nad samą wodą to pasażerowie mogą cieszyć się widokami na morze. Kursuje co 30 minut, więc można rozważyć przejazd nim.</li>
+        <li><b>Miasto Światła</b> – Nazwa miasta po arabsku oznacza „źródło światła”.</li>
+        <li><b>Niebieskie koszulki</b> – Piłkarze z klubu tego miasta grają w niebieskich koszulkach.</li>
+        <li><b>Tu myszy mają dziwne zwyczaje</b> – Mysz Ratoncito Perez to postać znana jako Myszka Zębuszka, która w tym kraju odgrywa rolę Wróżki Zębuszki.</li>
+        <li><b>Nugat</b> – w mieście, do którego lecicie popularny przysmak to Turron. Jest to rodzaj nugatu podawany w postaci kostek podczas Bożego Narodzenia.</li>
+      </ol>
+      Mamy nadzieje, że wskazówki były pomocne i teraz już domyślacie się, że lecicie do ...
+      `,
+
+      // 4. Ujawnienie celu
+      `
+      <b>ALICANTE</b>
+      Alicante to miasto we wschodniej Hiszpanii w regionie Walencja. Znajduje się na Costa Blanca, która słynie ze swoich długich piaszczystych plaż, raju dla wspinaczy oraz jednego z najważniejszych portów na półwyspie Iberyjskim.
+      Alicante jest położone u stóp skalistego wzniesienia, na którym znajduje się zamek <em>Castillo de Santa Barbara</em> (i nasza Barbara szczególnie poleca – nie była, ale swoje chwalić musi).<br>
+      Jak w większości hiszpańskich miast turystycznych zalecamy uważać na kieszonkowców.<br><br>
+      <b>Życzymy miłego pobytu i odpoczynku!</b>
+      `,
+
+      // 5. Info praktyczne – hotel
+      `
+      <b>INFORMACJE PRAKTYCZNE I NIEZBĘDNE DLA ODBYCIA PODRÓŻY – Hotel</b><br><br>
+      <b>Hotel:</b> Hotel Museo<br>
+      <b>Adres:</b> Calle Alcala 25, 03005 Alicante, Spain<br>
+      <b>Booking:</b> Numer rezerwacji <b>6265365292</b><br>
+      <b>Kod PIN:</b> <b>3884</b>
+      `,
+
+      // 6. Info praktyczne – loty
+      `
+      <b>Loty</b><br><br>
+      Można pobrać aplikację Ryanair i podać adres mailowy <em>agnieszkaw1711@gmail.com</em> i numer rezerwacji: <b>TWIGVL</b>.<br><br>
+      <u>Wylot</u>: 7.09.2025: Nr lotu: <b>FR6540</b>, godz. <b>9:25</b>. W cenie lotu bagaż 20 kg – 1 sztuka rejestrowany oraz dwa plecaki do max 8 kg każdy (max wymiary 40×30×20 cm – wymiary trzeba sprawdzić, bo coś się zmienia w związku z karą na Ryanair przez Unię Europejską).<br>
+      <u>Powrót</u>: 14.09.2025: Nr lotu <b>FR6496</b>, godz. <b>13:50</b>, bagaż jak wyżej.
+      `,
+
+      // 7. Transfer
+      `
+      <b>Podróż z lotniska do hotelu</b>
+      Autobusy – po wyjściu z lotniska kierować się na autobusy linia numer <b>C6</b> (bezpośredni dojazd z dojściem ok. 9 min do noclegu) – wysiąść trzeba na: <em>Av. Salamanca 1 – RENFE.ADIF</em> – ok. 25–30 min.<br>
+      Ten sam autobus na powrót i ten sam przystanek – z tej samej strony, bo on robi koło.
+      `,
+
+      // 8. Alicante – zwiedzanie
+      `
+      <b>ALICANTE: Dzień 1</b>
+      <ul>
+        <li>Dzielnica <b>Santa Cruz</b> z niebieskimi domkami, ładne miejsce na zdjęcia to <em>La casita de las macetas azules</em> z niebieskimi donicami</li>
+        <li>Ruiny zamku na wzgórzu: <b>Castillo de Santa Barbara</b>, do którego możecie dojść przez <em>Parc de L’Ereta</em>, jest też możliwość wjechania kolejką, ale polecamy spacer</li>
+        <li>Plac <b>Santisima Faz</b> i niedaleko ratusz</li>
+        <li>Czas na odpoczynek i pływanie</li>
+      </ul>
+
+      <div class="center-all">
+      <b>ALICANTE: Dzień 2</b>
+      </div>
+      <ul>
+        <li>Ulica Grzybów: <em>El Carrer dels Bolets</em></li>
+        <li>Plac <b>Gabriel Miro</b> z ładną fontanną</li>
+        <li>Promenada <b>Passeig Esplanada d’Espanya</b> i warto zwrócić uwagę na <em>Casa Carbonell</em> i udać się do parku <em>Canalejas</em></li>
+        <li>Obszar portowy, gdzie można ze „Schodów Królowej (<em>Escala de la Reina</em>)” zobaczyć rzeźbę Ikara w wodzie, a następnie warto zobaczyć molo <em>Passeig Volano</em></li>
+        <li>Czas na odpoczynek i pływanie</li>
+      </ul>
+      <div class="center-all">
+      <b>ALICANTE: Dodatkowe propozycje</b>
+      </div>
+      <ul>
+        <li><em>Basilica Santa Maria de Alicante</em></li>
+        <li><em>MACA Contemporary Art Museum</em> z ładnymi łukami przy wejściu</li>
+        <li><em>Concatedral de Sant Nicolau</em></li>
+        <li><em>Castillo de San Fernando</em> – zamek na wyższym wzgórzu, z którego jest widok na miasto</li>
+        <li><em>La Ciudad descubierta</em> – stanowisko archeologiczne z reliktami starego miasta</li>
+        <li><em>Parc El Palmerar</em></li>
+      </ul>
+      `,
+
+      // 10. Jedzenie
+      `
+      <b>ALICANTE: Jedzenie</b>
+      Jedną z najbardziej znanych potraw w Alicante jest <em>Arros a banda</em>, czyli ryż z wywarem rybnym z owocami morza. Inny przysmak Alicante znany w całej hiszpański to <em>Turron</em>, czyli migdałowy nugat – dane wg Internetu – nie próbowane dla odważnych.<br><br>
+      <b>Polecane knajpy w Alicante – testowane i dobre:</b>
+      <ul>
+        <li><b>Mercado</b> – rynek gdzie można znaleźć świeże owoce, soki i inne przekąski</li>
+        <li><b>Picaro 1999</b> – restauracja, gdzie można zjeść dobrą paella</li>
+        <li><b>Tapa-Cana (D’Tablas)</b> – hiszpańskie tapasy (kanapeczki), które warto odwiedzić</li>
+        <li><b>Salt In Cake</b> – cukiernia z dobrymi ciastkami</li>
+        <li><b>Chocolateria Valor</b> – churrosy</li>
+        <li><b>La Madrilena</b> – kolejne miejsce z churrosami, ale mocniej oddalone od centrum</li>
+        <li><b>Las Muns</b> – pyszne empanadas w kształcie pierożków</li>
+        <li><b>Parrilla La Argentina</b> – kolejne miejsce podające empanadas</li>
+      </ul>
+      `,
+
+      // 11. Wycieczki + link
+      `
+      <b>Jednodniowe wycieczki z Alicante</b>
+      <ul>
+        <li>Walencja</li>
+        <li>Kartagena</li>
+        <li>Murcja</li>
+      </ul>
+      Dodatkowo zachęcamy do zapoznania się z załączonym linkiem. Może coś Was zainteresuje:<br>
+      <a href="https://www.gancarczyk.com/alicante-najwieksze-atrakcje-mapa-plan-zwiedzania-atrakcje-noclegi-ciekawostki/" target="_blank" rel="noopener">https://www.gancarczyk.com/alicante-najwieksze-atrakcje-mapa-plan-zwiedzania-atrakcje-noclegi-ciekawostki/</a>
+      `,
+
+      // 12. Walencja – zwiedzanie
+      `
+      <b>WALENCJA: Propozycje zwiedzania</b>
+      <ul>
+        <li>Place de l’Ajuntament z ratuszem i gmachem poczty</li>
+        <li>Place Redona i kościół <em>Santa Catalina</em> z wieżą</li>
+        <li><em>La Lonja de la Seda</em> (Giełda Jedwabiu) – zabytkowy gotycki budynek</li>
+        <li>Katedra wraz z wieżą (<em>El Miguelete</em>)</li>
+        <li><em>Basilica de la Mare de Deu dels Desemparats</em></li>
+        <li>Budynek <em>Museo Nacional de Ceramica y Artes Suntuarias Gonzales Martii</em> – zabytkowy budynek</li>
+        <li>Brama <em>Torres de Serranos</em></li>
+        <li>Ogrody Turii</li>
+        <li><em>Ciudad de las Artes y las Ciencias</em> (Miasto Sztuki i Nauki) – napis „Valencia”, pawilon z palmami El Umbracle oraz budynek L’Agora</li>
+      </ul>
+      `,
+
+      // 13. Walencja – jedzenie
+      `
+      <b>WALENCJA: Jedzenie</b>
+      <ul>
+        <li><b>Mercado Central</b> – rynek z owocami i sokami podobnie jak w Alicante</li>
+        <li><b>Los Gomez, San Vicente</b> – restauracja, gdzie można zjeść paella</li>
+        <li><b>HAUS San Vicente</b> – również paella</li>
+        <li><b>Chocolateria Valor</b> – miejsce na churrosy</li>
+        <li><b>Lucciano’s Valencia</b> – dobre lody</li>
+        <li><b>Chok – Valencia</b> – kawiarnia z dobrymi ciastkami</li>
+      </ul>
+      `,
+
+      // 14. Kartagena – zwiedzanie
+      `
+      <b>KARTAGENA: Propozycje zwiedzania</b>
+      <ul>
+        <li><em>Molinete</em> – park archeologiczny</li>
+        <li>Teatr rzymski, na który dobry widok jest z parku ponad teatrem</li>
+        <li>Rzymska dzielnica <em>Barrio del foro Romano</em></li>
+        <li><em>El Zulo</em> – pomnik ku czci ofiar terroryzmu</li>
+        <li>Katedra <em>Santa Maria La Vieja</em></li>
+        <li><em>Museo Nacional de Arqueologia Subacuatica</em> – muzeum archeologii podwodnej</li>
+        <li><em>Museo Naval</em> – muzeum morskie</li>
+        <li><em>MURAM</em> – muzeum sztuki nowoczesnej</li>
+        <li><em>Fuerte de Navidad</em> – zabytkowa fortyfikacja</li>
+        <li><em>Castillo de la Concepcion</em> – pozostałości średniowiecznego zamku i muzeum</li>
+        <li><em>Casa de la Fortuna</em> – mozaiki i malowidła z czasów rzymskich</li>
+        <li><em>The Punic Wall</em></li>
+        <li><em>Ascensor panoramico</em> – punkt widokowy</li>
+      </ul>
+      <i>Kartagenę polecamy zwiedzać w dowolny dzień oprócz poniedziałku i niedzieli.</i>
+      `,
+
+      // 15. Murcja – zwiedzanie
+      `
+      <b>MURCJA: Propozycje zwiedzania</b>
+      <ul>
+        <li>Katedra <em>Santa Maria</em></li>
+        <li><em>Real Casino de Murcia</em> - kasyno</li>
+        <li><em>Museo Salzillo</em> – muzeum rzeźby</li>
+        <li><em>Plaza de las Flores</em> – ładny plac z kwiatami</li>
+        <li><em>Palacio Episcopal</em> – zabytkowy budynek religijny</li>
+        <li>Rynek <em>Veronicas</em></li>
+        <li><em>Paseo y Jardines del Malecon</em> - park</li>
+        <li>Most <em>Peligro</em></li>
+        <li>Zamek <em>Monteaguado</em></li>
+      </ul>
+      <i>Murcję najlepiej zwiedzać we wtorek, środę, czwartek lub piątek.</i>
+      `,
+      /* 16. NOWA STRONA – „50 + 50 = 100 lat” z podpisami */
+      `
+      <div class="celebration">
+        <div class="grid" aria-label="Sto lat!">
+          <div class="eq">50</div>
+          <div class="eq">+</div>
+          <div class="eq">50</div>
+          <div class="eq">=</div>
+          <div class="eq big">100&nbsp;lat</div>
+
+          <div class="lab">Wioletta</div>
+          <div></div>
+          <div class="lab">Laurent</div>
+          <div></div>
+          <div class="lab"><b>Tego Wam życzymy!</b></div>
+        </div>
+      </div>
+      `,
+
+      /* 17. NOWA STRONA – „Miłego pobytu!” */
+      `
+      <div class="big-center">
+        Miłego pobytu!
+      </div>
+      `
+    ];
+
+    // tytuły do spisu treści (1:1 z pages)
+    const titles = [
+      'Życzenia','Prezent','Wskazówki i zagadki',
+      'Ujawnienie','Hotel (informacje praktyczne)','Podróż samolotem','Transfer z lotniska',
+      'Alicante – zwiedzanie','Alicante – jedzenie','Jednodniowe wycieczki',
+      'Walencja – zwiedzanie','Walencja – jedzenie','Kartagena – zwiedzanie','Murcja – zwiedzanie',
+      '100 lat!','Miłego pobytu'
+    ];
+
+    const container  = document.getElementById('container');
+    const flap       = document.getElementById('flap');
+    const seal       = document.getElementById('seal');
+    const letter     = document.getElementById('letter');
+    const letterNext = document.getElementById('letterNext');
+    const overlay    = document.getElementById('overlay');
+    const stack      = document.getElementById('stack');
+    const resetBtn   = document.getElementById('resetBtn');
+    const mapBtn     = document.getElementById('mapBtn');
+    const instruction= document.getElementById('instruction');
+
+    const tocBtn     = document.getElementById('tocBtn');
+    const tocOverlay = document.getElementById('tocOverlay');
+    const tocPanel   = document.getElementById('tocPanel');
+    const tocClose   = document.getElementById('tocClose');
+    const tocList    = document.getElementById('tocList');
+    const pageIndicator = document.getElementById('pageIndicator');
+
+    // strzałki zoom
+    const zoomPrev = document.getElementById('zoomPrev');
+    const zoomNext = document.getElementById('zoomNext');
+    const zoomExit = document.getElementById('zoomExit');
+
+    let page = 0, opened = false, opening = false, zoomed = false, animating = false, transitionInProgress = false;
+
+    /* dekorator treści */
+    const patterns = ['f1','f2','f3','f4','f5','f6'];
+    function decorateContent(html, idx) {
+      const pct = Math.round(((idx + 1) / pages.length) * 100);
+      const title = titles[idx] || '';
+      const pat = patterns[idx % patterns.length];
+      const extraClass = idx > 0 ? 'center-head' : '';
+      return `
+        <div class="page-chrome">
+          <div class="page-bg ${pat}"></div>
+          <div class="page-header">
+            <div class="header-badge">${idx+1}/${pages.length}</div>
+            <div class="header-title">${title}</div>
+          </div>
+          <div class="page-content ${extraClass}">${html}</div>
+          <div class="page-footer">
+            <div class="progress"><div class="bar" style="width:${pct}%"></div></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function resetScroll(dom) { try { dom.scrollTop = 0; } catch(e) {} }
+    function updatePageIndicator() { pageIndicator.textContent = `strona ${page+1} / ${pages.length}`; }
+
+    // bez strzałek poza zoomem – funkcja pusta
+    function updateArrows() {}
+
+    function showTOC(show) {
+      tocBtn.classList.toggle('visible', !!show);
+    }
+    function unlockTOC() {
+      localStorage.setItem(TOC_KEY, '1');
+      showTOC(true);
+    }
+
+    function renderStack(cp, tA=1) {
+      stack.innerHTML = '';
+      for (let i = pages.length-1; i > cp; i--) {
+        const card = document.createElement('div');
+        card.className = 'stack-card';
+        card.style.top     = '0px';
+        card.style.opacity = 0.57 + 0.16*(i-cp);
+        card.style.zIndex  = i-cp;
+        const xL = 50-50*tA, xR = 50+50*tA, yB = Math.round(100*tA);
+        card.style.clipPath = `polygon(${xL}% 0, ${xR}% 0, 50% ${yB}%)`;
+        stack.appendChild(card);
+      }
+    }
+
+    function setLetter(dom, idx, p=1) {
+      dom.innerHTML = decorateContent(pages[idx], idx);
+      dom.className = dom===letter ? 'letter visible' : 'letter-next visible';
+      dom.style.top     = '110px';
+      dom.style.opacity = '1';
+      const xL = 50-50*p, xR = 50+50*p, yB = Math.round(100*p);
+      dom.style.clipPath = `polygon(${xL}% 0, ${xR}% 0, 50% ${yB}%)`;
+      resetScroll(dom);
+      updatePageIndicator();
+      updateArrows();
+      container.classList.remove('empty');
+    }
+
+    function setFlapShadow(p) {
+      const mb=48, nb=10, ms=30, ns=4;
+      const blur   = nb + (mb-nb)*p;
+      const spread = ns + (ms-ns)*p;
+      const alpha  = 0.25 + 0.24*(1-p);
+      flap.style.boxShadow = `0 ${spread}px ${blur}px ${2+14*(1-p)}px #bba257${Math.floor(100*alpha).toString(16)}, 0 2px 10px #ccb97c90`;
+      flap.style.filter    = `brightness(${1.02+0.07*p})`;
+      flap.style.opacity   = String(1 - 0.13*p);
+    }
+
+    function processPage() {
+      if (opened) instruction.classList.add('visible');
+      mapBtn.style.display = 'none';
+      updatePageIndicator();
+      updateArrows();
+
+      // odblokuj TOC po osiągnięciu ostatniej strony
+      if (page >= pages.length - 1) unlockTOC();
+    }
+
+    // --- otwieranie koperty ---
+    function openEnvelope() {
+      if (opened || opening) return;
+      opening = true;
+      seal && seal.classList.add('torn');
+      flap.classList.add('open');
+      animateOpen(page, () => {
+        opening = false;
+        opened = true;
+        confetti({ particleCount: 120, spread: 90, origin: { y: 0.6 } });
+        processPage();
+        setTimeout(() => {
+          flap.classList.add('behind');
+          flap.style.opacity = '0.3';
+          seal && (seal.style.display = 'none');
+        }, 450);
+      });
+    }
+
+    flap.addEventListener('click', openEnvelope);
+    seal.addEventListener('click', (e)=>{ e.stopPropagation(); openEnvelope(); });
+    document.addEventListener('click', (e) => {
+      if (!opened && !opening) {
+        const rect = flap.getBoundingClientRect();
+        const withinFlap = e.clientY >= rect.top && e.clientY <= rect.bottom && e.clientX >= rect.left && e.clientX <= rect.right;
+        if (withinFlap) openEnvelope();
+      }
+    }, true);
+
+    function animateOpen(idx, cb) {
+      const dur   = 1200;
+      const start = performance.now();
+      function step(ts) {
+        const t = Math.min(1, (ts - start)/dur);
+        flap.style.transform = `rotateX(${120*t}deg)`;
+        setFlapShadow(t);
+        setLetter(letter, idx, t);
+        renderStack(idx, t);
+        if (t < 1) requestAnimationFrame(step);
+        else {
+          letter.style.clipPath = 'polygon(0 0,100% 0,50% 100%)';
+          renderStack(idx, 1);
+          setFlapShadow(1);
+          cb && cb();
+        }
+      }
+      requestAnimationFrame(step);
+    }
+
+    // klik kartki: pierwszy klik -> prostokąt; drugi -> zoom; w zoomie klik = następna strona i zostań w zoomie
+    letter.addEventListener('click', () => {
+      if (!opened || animating || transitionInProgress) return;
+      if (!letter.classList.contains('rect')) {
+        animating = true;
+        letter.classList.add('rect');
+        setTimeout(() => animating = false, 700);
+      } else if (!zoomed) {
+        enterZoom();
+      } else {
+        nextPage(true);
+      }
+    });
+
+    // wyjście z zoomu: podwójny klik/tap
+    letter.addEventListener('dblclick', () => {
+      if (zoomed) leaveZoomIfAny();
+    });
+
+    // swipe (lewo/prawo)
+    let touchStartX = null, touchStartY = null, lastTapTime = 0;
+    letter.addEventListener('touchstart', (e) => {
+      const now = Date.now();
+      if (now - lastTapTime < 320) {
+        if (zoomed) leaveZoomIfAny();
+        lastTapTime = 0;
+        return;
+      }
+      lastTapTime = now;
+
+      if (e.touches.length === 1) {
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }
+    }, {passive:true});
+    letter.addEventListener('touchend', (e) => {
+      if (touchStartX === null) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+        if (dx < 0) nextPage(zoomed); else prevPage(zoomed);
+      }
+      touchStartX = touchStartY = null;
+    });
+
+    overlay.addEventListener('click', () => {
+      if (zoomed && page < pages.length-1) nextPage(true);
+    });
+
+    function enterZoom() {
+      zoomed = true;
+      container.classList.add('zoom-mode');
+      overlay.classList.toggle('active', page < pages.length-1);
+      letter.classList.add('zoom');
+      resetScroll(letter);
+      setTimeout(()=> letter.style.pointerEvents = 'auto',250);
+    }
+
+    function leaveZoomIfAny() {
+      if (zoomed) {
+        zoomed = false;
+        container.classList.remove('zoom-mode');
+        overlay.classList.remove('active');
+        letter.classList.remove('zoom');
+      }
+    }
+
+    // keepZoom = true → przełącz stronę i utrzymaj powiększenie
+    function nextPage(keepZoom = false) {
+      if (transitionInProgress) return;
+
+      if (!keepZoom) leaveZoomIfAny();
+      transitionInProgress = true;
+
+      if (page + 1 < pages.length) {
+        setLetter(letterNext, page+1, 0);
+        resetScroll(letterNext);
+        letterNext.style.display = '';
+
+        const start = performance.now(), dur = 520;
+        function step(ts) {
+          const t = Math.min(1, (ts - start)/dur);
+          setLetter(letter, page, 1-t);
+          letter.style.opacity = (0.5*(1-t)+0.08).toFixed(3);
+          setLetter(letterNext, page+1, t);
+          letterNext.style.opacity = t;
+          if (t < 1) requestAnimationFrame(step);
+          else {
+            page++;
+            setLetter(letter, page, 1);
+            resetScroll(letter);
+            letterNext.style.display = 'none';
+            renderStack(page,1);
+            processPage();
+
+            if (keepZoom) {
+              enterZoom();
+            }
+
+            transitionInProgress = false;
+            if (page >= pages.length-1) setTimeout(()=> resetBtn.classList.add('visible'),250);
+          }
+        }
+        requestAnimationFrame(step);
+      } else {
+        // OSTATNIA STRONA: pokaż kopertę i wyłącz zoom
+        leaveZoomIfAny();
+        setTimeout(()=> letter.style.opacity='0',150);
+        setTimeout(()=> {
+          resetBtn.classList.add('visible');
+          container.classList.add('empty');
+          transitionInProgress=false;
+        }, 350);
+      }
+    }
+
+    function prevPage(keepZoom = false) {
+      if (transitionInProgress || !opened) return;
+      if (page <= 0) return;
+
+      container.classList.remove('empty');
+      if (!keepZoom) leaveZoomIfAny();
+      transitionInProgress = true;
+
+      setLetter(letterNext, page-1, 0);
+      resetScroll(letterNext);
+      letterNext.style.display = '';
+
+      const start = performance.now(), dur = 520;
+      function step(ts) {
+        const t = Math.min(1, (ts - start)/dur);
+        setLetter(letter, page, t);
+        letter.style.opacity = (0.5*(t)+0.08).toFixed(3);
+        setLetter(letterNext, page-1, 1-t);
+        letterNext.style.opacity = 1-t;
+        if (t < 1) requestAnimationFrame(step);
+        else {
+          page--;
+          setLetter(letter, page, 1);
+          resetScroll(letter);
+          letterNext.style.display = 'none';
+          renderStack(page,1);
+          processPage();
+
+          if (keepZoom) {
+            enterZoom();
+          }
+
+          transitionInProgress = false;
+          resetBtn.classList.remove('visible');
+        }
+      }
+      requestAnimationFrame(step);
+    }
+
+    function goToPage(idx) {
+      if (idx < 0 || idx >= pages.length) return;
+      if (!opened) {
+        opened = true;
+        flap.classList.add('open','behind');
+        flap.style.transform = 'rotateX(120deg)';
+        flap.style.opacity = '0.3';
+        seal && (seal.classList.add('torn'), seal.style.display='none');
+      }
+      container.classList.remove('empty');
+      leaveZoomIfAny();
+      transitionInProgress = true;
+
+      setLetter(letterNext, idx, 0);
+      const start = performance.now(), dur = 260;
+      function step(ts) {
+        const t = Math.min(1, (ts - start)/dur);
+        setLetter(letter, page, 1-t);
+        letter.style.opacity = (0.5*(1-t)+0.08).toFixed(3);
+        setLetter(letterNext, idx, t);
+        letterNext.style.opacity = t;
+        if (t < 1) requestAnimationFrame(step);
+        else {
+          page = idx;
+          setLetter(letter, page, 1);
+          resetScroll(letter);
+          letterNext.style.display = 'none';
+          renderStack(page,1);
+          processPage();
+          transitionInProgress = false;
+          resetBtn.classList.toggle('visible', page >= pages.length-1);
+        }
+      }
+      requestAnimationFrame(step);
+      closeTOC();
+    }
+
+    resetBtn.addEventListener('click', () => {
+      page = 0; opened = zoomed = animating = transitionInProgress = false;
+      container.classList.remove('empty');
+      container.classList.remove('zoom-mode');
+      flap.classList.remove('open','behind');
+      flap.style.transform = 'rotateX(0deg)';
+      flap.style.opacity = '1';
+      seal.classList.remove('torn');
+      seal.style.display = '';
+      letter.className = 'letter';
+      letterNext.className = 'letter-next';
+      letterNext.style.display = 'none';
+      letter.style.opacity = '1';
+      resetBtn.classList.remove('visible');
+      instruction.classList.remove('visible');
+      mapBtn.style.display = 'none';
+      overlay.classList.remove('active');
+      updateArrows();
+      setTimeout(() => {
+        setLetter(letter,0,0);
+        renderStack(0,0);
+        setFlapShadow(0);
+      },250);
+
+      // pokaż TOC natychmiast po resecie, jeśli wcześniej został odblokowany
+      const unlocked = localStorage.getItem(TOC_KEY) === '1';
+      showTOC(unlocked);
+    });
+
+    mapBtn.addEventListener('click', () => {
+      nextPage();
+      window.open('mapka.html','_blank');
+    });
+
+    // --- Spis treści ---
+    function buildTOC() {
+      tocList.innerHTML = '';
+      titles.forEach((t, i) => {
+        const li = document.createElement('li');
+        const a = document.createElement('a');
+        a.href = '#';
+        a.textContent = `${i+1}. ${t}`;
+        a.addEventListener('click', (e) => { e.preventDefault(); goToPage(i); });
+        li.appendChild(a);
+        tocList.appendChild(li);
+      });
+    }
+    function openTOC() { buildTOC(); tocOverlay.classList.add('active'); tocPanel.classList.add('active'); }
+    function closeTOC() { tocOverlay.classList.remove('active'); tocPanel.classList.remove('active'); }
+
+    tocBtn.addEventListener('click', openTOC);
+    tocClose.addEventListener('click', closeTOC);
+    tocOverlay.addEventListener('click', closeTOC);
+
+    // --- Klawiatura: strzałki i skróty ---
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') {
+        if (opened) { zoomed ? nextPage(true) : nextPage(); e.preventDefault(); }
+      } else if (e.key === 'ArrowLeft') {
+        if (opened) { zoomed ? prevPage(true) : prevPage(); e.preventDefault(); }
+      } else if (e.key === 'ArrowDown') {
+        if (zoomed) { letter.scrollTop += 60; e.preventDefault(); }
+      } else if (e.key === 'ArrowUp') {
+        if (zoomed) { letter.scrollTop -= 60; e.preventDefault(); }
+      } else if (e.key.toLowerCase() === 't') {
+        if (tocBtn.classList.contains('visible')) openTOC();
+      } else if (e.key === 'Escape') {
+        if (tocPanel.classList.contains('active')) closeTOC();
+        leaveZoomIfAny();
+      }
+    });
+
+    // strzałki w trybie zoom – zostań w zoomie
+    zoomPrev.addEventListener('click', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      if (zoomed && opened) prevPage(true);
+    });
+    zoomNext.addEventListener('click', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      if (zoomed && opened) nextPage(true);
+    });
+
+    // przycisk wyjścia z zoomu
+    zoomExit.addEventListener('click', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      leaveZoomIfAny();
+    });
+
+    // --- inicjalizacja ---
+    setLetter(letter,0,0);
+    renderStack(0,0);
+    setFlapShadow(0);
+    letterNext.style.display = 'none';
+    updatePageIndicator();
+    updateArrows();
+
+    // pokaż TOC od razu, jeśli wcześniej został odblokowany
+    showTOC(localStorage.getItem(TOC_KEY) === '1');
+  </script>
+</body>
+</html>
